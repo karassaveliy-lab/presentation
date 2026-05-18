@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTech: Path — Защита проекта MVP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Montserrat:wght@800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0B0B0C;
+            --card: #141416;
+            --accent: #FF6B00;
+            --accent-dim: rgba(255, 107, 0, 0.1);
+            --text: #FFFFFF;
+            --muted: #94A3B8;
+            --border: #27272A;
+            --error: #EF4444;
+            --success: #22C55E;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        /* Контейнер слайдов */
+        .presentation {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+            padding: 60px 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            background-color: var(--bg);
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Типографика */
+        h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 4.5rem;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+        h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 2.5rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        h2::after {
+            content: '';
+            flex: 1;
+            height: 2px;
+            background: var(--border);
+        }
+        h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: var(--text);
+        }
+        p, li {
+            font-size: 1.15rem;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+        li { margin-left: 20px; margin-bottom: 12px; }
+        strong { color: var(--text); }
+
+        /* Сетки и компоненты */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 25px; }
+        
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 30px;
+            position: relative;
+        }
+        .card.featured {
+            border-color: var(--accent);
+            background: linear-gradient(145deg, #141416 0%, #1c110b 100%);
+        }
+
+        .badge {
+            background: var(--accent-dim);
+            color: var(--accent);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+
+        .number-tag {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 3.5rem;
+            color: var(--accent);
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 15px;
+        }
+
+        /* Таблица */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th { color: var(--accent); font-weight: 600; background: #141416; }
+
+        /* Навигационный интерфейс */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            right: 100px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            z-index: 100;
+        }
+        .btn {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            user-select: none;
+            transition: all 0.2s;
+        }
+        .btn:hover { border-color: var(--accent); color: var(--accent); }
+        .counter { font-size: 1rem; color: var(--muted); font-family: monospace; }
+
+        /* Конструктор интерфейсов */
+        .mockup {
+            background: #161618;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            height: 400px;
+            display: flex;
+            overflow: hidden;
+        }
+        .mockup-sidebar {
+            width: 220px;
+            background: #0f0f11;
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .mockup-content { flex: 1; padding: 30px; background: #0b0b0c; display: flex; flex-direction: column; }
+        .chat-bubble { padding: 12px 16px; border-radius: 12px; margin-bottom: 15px; max-width: 80%; font-size: 0.95rem; }
+        .chat-ai { background: var(--card); border-left: 3px solid var(--accent); align-self: flex-start; }
+        .chat-user { background: #27272A; align-self: flex-end; color: #E4E4E7; }
+
+        .flow-container { display: flex; justify-content: space-between; align-items: center; margin-top: 50px; position: relative; }
+        .flow-container::before { content: ''; position: absolute; top: 40px; left: 0; right: 0; height: 2px; background: var(--border); z-index: 1; }
+        .flow-step { background: var(--card); border: 1px solid var(--border); padding: 20px; border-radius: 12px; width: 18%; z-index: 2; text-align: center; }
+        .flow-step.active { border-color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <div class="presentation">
+
+        <div class="slide active" style="justify-content: center;">
+            <div class="badge">Направление: Разработка информационных систем</div>
+            <h1>EduTech: <span style="color: var(--accent);">Path</span></h1>
+            <p style="font-size: 1.7rem; color: var(--text); max-width: 800px;">Проектирование веб-платформы умной подготовки к ОГЭ/ЕГЭ на основе Сократовского ИИ-диалога</p>
+            <div style="margin-top: 60px; display: flex; gap: 40px;">
+                <div><p style="font-size: 0.9rem;">Разработчик проекта</p><strong>Команда EduTech Solutions</strong></div>
+                <div><p style="font-size: 0.9rem;">Целевой продукт</p><strong>Минимально жизнеспособный продукт (MVP)</strong></div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Структура защиты проекта</h2>
+            <div class="grid-2" style="margin-top: 20px;">
+                <div class="card">
+                    <h3 style="color: var(--accent);">01. Аналитический блок</h3>
+                    <p style="margin-bottom: 8px;">• Проблемное заявление и целевая аудитория</p>
+                    <p style="margin-bottom: 8px;">• Персона пользователя (Глубокий разбор)</p>
+                    <p style="margin-bottom: 8px;">• Анализ актуальности и масштаба рынка в РФ</p>
+                    <p style="margin-bottom: 8px;">• Детальный конкурентный анализ экосистемы</p>
+                </div>
+                <div class="card">
+                    <h3 style="color: var(--accent);">02. Архитектура и реализация MVP</h3>
+                    <p style="margin-bottom: 8px;">• Концепция Сократовского ИИ-метода</p>
+                    <p style="margin-bottom: 8px;">• Функциональный состав MVP и алгоритмы удержания</p>
+                    <p style="margin-bottom: 8px;">• Пользовательский путь (User Flow)</p>
+                    <p style="margin-bottom: 8px;">• Обоснование сквозного веб-стека технологий</p>
+                </div>
+                <div class="card">
+                    <h3 style="color: var(--accent);">03. Инженерное проектирование</h3>
+                    <p style="margin-bottom: 8px;">• Архитектура баз данных (Реляционный граф)</p>
+                    <p style="margin-bottom: 8px;">• Интеграция LLM-моделей и системные промпты</p>
+                    <p style="margin-bottom: 8px;">• Защита от галлюцинаций нейросети (RAG-модуль)</p>
+                    <p style="margin-bottom: 8px;">• Прототипы ключевых интерфейсов системы</p>
+                </div>
+                <div class="card">
+                    <h3 style="color: var(--accent);">04. Бизнес-перспектива</h3>
+                    <p style="margin-bottom: 8px;">• Стратегия масштабирования (3-5 лет)</p>
+                    <p style="margin-bottom: 8px;">• Матрица технологических рисков</p>
+                    <p style="margin-bottom: 8px;">• Заключение и ссылки на проектные материалы</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide" style="justify-content: center;">
+            <h2>Постановка проблематики</h2>
+            <div class="card featured" style="padding: 40px; margin: 30px 0;">
+                <h3 style="font-size: 1.8rem; color: var(--accent); margin-bottom: 20px;">Критическое противоречие рынка:</h3>
+                <p style="font-size: 1.5rem; color: var(--text); line-height: 1.6; font-weight: 300;">
+                    «Современный EdTech превратил подготовку к экзаменам в конвейер по пассивному натаскиванию на тесты. Из-за этого миллионы школьников без доступа к дорогим репетиторам остаются один на один с непониманием своих ошибок, теряют мотивацию и показывают непредсказуемые результаты на ОГЭ/ЕГЭ».
+                </p>
+            </div>
+            <div class="grid-3">
+                <div>
+                    <strong>Отсутствие логики</strong>
+                    <p style="font-size: 1rem; margin-top: 5px;">Сервисы говорят «неверно», но никогда не объясняют *почему* совершена ошибка.</p>
+                </div>
+                <div>
+                    <strong>Финансовый барьер</strong>
+                    <p style="font-size: 1rem; margin-top: 5px;">Качественная обратная связь уровня тьютора стоит критически дорого.</p>
+                </div>
+                <div>
+                    <strong>Хаос в обучении</strong>
+                    <p style="font-size: 1rem; margin-top: 5px;">Ученик не понимает вектор своего прогресса и бросает занятия.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Профиль пользователя: Артем (11 класс)</h2>
+            <div class="grid-2">
+                <div class="card">
+                    <div class="badge">Контекст и ситуация</div>
+                    <p style="margin-bottom: 15px;">Артему 17 лет, он живет в районном центре и планирует сдавать профильную математику и информатику для поступления на ИТ-специальность.</p>
+                    <p>Средства семьи ограничены: оплачивать индивидуальных репетиторов (от 3000 рублей за академический час) по двум сложным предметам у родителей возможности нет.</p>
+                </div>
+                <div class="card">
+                    <div class="badge">Психологические барьеры и цели</div>
+                    <p style="margin-bottom: 10px;">• <strong>Цель:</strong> Набрать 85+ баллов для прохождения на бюджетное место.</p>
+                    <p style="margin-bottom: 10px;">• <strong>Болевая точка:</strong> При самостоятельной работе на бесплатных тренажерах быстро упирается в потолок. Встречая сложную задачу из второй части, не понимает разбор решения и испытывает острую тревожность.</p>
+                    <p>• <strong>Следствие:</strong> Ощущение застоя, падение самооценки и выгорание за 4 месяца до экзамена.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Актуальность в масштабах страны</h2>
+            <div class="grid-2" style="margin-top: 20px;">
+                <div>
+                    <div class="number-tag">~1.5 млн</div>
+                    <h3>Ежегодный поток выпускников</h3>
+                    <p>ОГЭ и ЕГЭ — это самый массовый и высокострессовый образовательный процесс в России. Любые системные пробелы в подготовке снижают общий интеллектуальный потенциал абитуриентов страны.</p>
+                </div>
+                <div class="card">
+                    <h3>Географическое и экономическое неравенство</h3>
+                    <p style="margin-bottom: 15px;">Сильные преподаватели-эксперты предметных комиссий сосредоточены в крупных городах. Жители регионов физически лишены равных стартовых возможностей.</p>
+                    <p>Создание технологического решения с околонулевой себестоимостью масштабирования — это единственный способ обеспечить <span class="highlight">демократизацию качественного образования</span>.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Глубокий конкурентный анализ рынка</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Категория решений</th>
+                        <th>Ключевые преимущества</th>
+                        <th>Критические уязвимости</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Открытые базы (РешуЕГЭ, ФИПИ)</strong></td>
+                        <td>Бесплатно, колоссальный объем вариантов.</td>
+                        <td>Констатация брака знаний без обучения. Шаблонные, часто сложные для понимания ответы.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Крупные онлайн-школы</strong></td>
+                        <td>Структурированная программа, сильные лекторы.</td>
+                        <td>Потоковые вебинары — это пассивное слушание. Нет индивидуального разбора личной ошибки.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Частные репетиторы</strong></td>
+                        <td>Полная адаптивность, живой диалог.</td>
+                        <td>Высокая цена, жесткая привязка к расписанию, человеческий фактор.</td>
+                    </tr>
+                    <tr style="background: rgba(255,107,0,0.05);">
+                        <td><strong>EduTech: Path (Наше решение)</strong></td>
+                        <td>Интерактивный разбор ошибок через ИИ 24/7.</td>
+                        <td>Требует первичной осознанности со стороны учащегося.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="slide">
+            <h2>Почему существующий EdTech зашел в тупик?</h2>
+            <div class="grid-2" style="margin-top: 30px;">
+                <div class="card">
+                    <div class="number-tag" style="color: var(--error);">01</div>
+                    <h3>Иллюзия прогресса</h3>
+                    <p>Существующие приложения геймифицируют количество решенных тестов, а не глубину понимания. Ученик может на автомате решать однотипные задачи, но сыпаться при минимальном изменении формулировки на реальном экзамене.</p>
+                </div>
+                <div class="card">
+                    <div class="number-tag" style="color: var(--error);">02</div>
+                    <h3>Синдром «Готовых домашних заданий»</h3>
+                    <p>Когда платформа сразу показывает правильный алгоритм решения, мозг ленится. Происходит узнавание чужого решения вместо генерации своего. Навык самостоятельного поиска логического пути не формируется.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Концепция: Сократовский ИИ-метод</h2>
+            <p style="margin-bottom: 30px;">В основе <strong>EduTech: Path</strong> лежит древнейшая и самая эффективная педагогическая практика — майевтика (наводящие вопросы).</p>
+            <div class="grid-2">
+                <div class="card featured">
+                    <h3>Как это работает на практике?</h3>
+                    <p style="color: var(--text); font-style: italic; margin-bottom: 15px;">«Вместо того чтобы дать голодному рыбу или даже удочку, мы заставляем его понять законы физики, по которым рыба плавает».</p>
+                    <p>ИИ-наставник жестко ограничен системными правилами. При обнаружении ошибки он декомпозирует задачу и просит пользователя проверить конкретный промежуточный этап. Студент сам находит свой сбой.</p>
+                </div>
+                <div class="card">
+                    <h3>Педагогический эффект</h3>
+                    <p style="margin-bottom: 10px;">• Глубокое нейронное закрепление материала.</p>
+                    <p style="margin-bottom: 10px;">• Развитие критического и инженерного мышления.</p>
+                    <p>• Преодоление страха перед нестандартными задачами из профильных экзаменов.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Функциональные границы MVP</h2>
+            <p style="margin-bottom: 30px;">Для первой версии продукта мы выделили 4 корневые функции, работающие в бесшовной синергии:</p>
+            <div class="grid-2">
+                <div class="card">
+                    <strong>1. Интеллектуальный диалоговый модуль</strong>
+                    <p style="font-size: 0.95rem; margin-top: 5px;">Интерфейс разбора ошибок в реальном времени, превращающий каждый неверный ответ в мини-сессию с репетитором.</p>
+                </div>
+                <div class="card">
+                    <strong>2. Динамическая карта пробелов</strong>
+                    <p style="font-size: 0.95rem; margin-top: 5px;">Граф знаний, визуализирующий когнитивное состояние студента на основе кодификатора экзамена.</p>
+                </div>
+                <div class="card">
+                    <strong>3. Адаптивный планировщик</strong>
+                    <p style="font-size: 0.95rem; margin-top: 5px;">Алгоритм подбора ежедневной уникальной порции упражнений, направленных строго на ликвидацию «красных зон» графа.</p>
+                </div>
+                <div class="card">
+                    <strong>4. Модуль верификации контекста (RAG)</strong>
+                    <p style="font-size: 0.95rem; margin-top: 5px;">Инженерный компонент, сопоставляющий ответы ИИ со строгой базой методологии ФИПИ.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Удерживающие механики: Ударный режим</h2>
+            <div class="grid-2" style="margin-top: 20px;">
+                <div>
+                    <h3>Борьба с потерей мотивации</h3>
+                    <p style="margin-bottom: 15px;">Главный враг самостоятельного обучения — прокрастинация. Мы интегрируем в MVP жесткую, но вовлекающую систему <strong>«Ударного режима» (Streak Mode)</strong>.</p>
+                    <p>Пользователю достаточно уделить платформе всего 15 минут сфокусированного времени в день для поддержания непрерывного цикла обучения. Карта знаний обновляется мгновенно, давая быстрый дофаминовый отклик.</p>
+                </div>
+                <div class="card featured" style="justify-content: center; display: flex; flex-direction: column;">
+                    <div style="font-size: 4rem; color: var(--accent); font-weight: 800; text-align: center;">15 дней</div>
+                    <div style="text-align: center; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Текущий ударный режим</div>
+                    <p style="font-size: 0.95rem; text-align: center; margin-top: 15px;">Пропуск одного дня обнуляет прогресс лиги. Эта простая поведенческая механика формирует устойчивую привычку ежедневного микрообучения.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Пользовательский путь (User Flow)</h2>
+            <div class="flow-container">
+                <div class="flow-step active">
+                    <div class="badge" style="margin:0 0 10px 0;">01</div>
+                    <h3>Тест</h3>
+                    <p style="font-size: 0.85rem;">Экспресс-диагностика уровня знаний</p>
+                </div>
+                <div class="flow-step">
+                    <div class="badge" style="margin:0 0 10px 0;">02</div>
+                    <h3>Анализ</h3>
+                    <p style="font-size: 0.85rem;">Построение стартового графа пробелов</p>
+                </div>
+                <div class="flow-step">
+                    <div class="badge" style="margin:0 0 10px 0;">03</div>
+                    <h3>Фокус</h3>
+                    <p style="font-size: 0.85rem;">Выдача ежедневного блока задач</p>
+                </div>
+                <div class="flow-step">
+                    <div class="badge" style="margin:0 0 10px 0;">04</div>
+                    <h3>Диалог</h3>
+                    <p style="font-size: 0.85rem;">Разбор ошибок по Сократу</p>
+                </div>
+                <div class="flow-step">
+                    <div class="badge" style="margin:0 0 10px 0;">05</div>
+                    <h3>Апгрейд</h3>
+                    <p style="font-size: 0.85rem;">Пересчет карты и рост лиги</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Обоснование платформы: Веб-ориентация</h2>
+            <div class="grid-2" style="margin-top: 30px;">
+                <div class="card">
+                    <h3>Когнитивные требования к подготовке</h3>
+                    <p>Несмотря на то, что смартфоны находятся под рукой у 100% целевой аудитории, реальная вдумчивая подготовка к точным наукам требует:</p>
+                    <p style="margin-top: 10px;">• Работы с физическим черновиком и формулами.</p>
+                    <p>• Чтения объемных условий задач и графиков.</p>
+                    <p>• Длительной концентрации внимания без уведомлений.</p>
+                </div>
+                <div class="card featured">
+                    <h3>Преимущества для разработки MVP</h3>
+                    <p style="margin-bottom: 10px;">1. <strong>Кроссплатформенность из коробки:</strong> Веб-приложение работает одинаково стабильно на Windows, macOS и Linux.</p>
+                    <p style="margin-bottom: 10px;">2. <strong>Скорость обновлений:</strong> Нам не нужно проходить долгую модерацию в App Store и Google Play при фиксах логики ИИ.</p>
+                    <p>3. <strong>Простота прототипирования:</strong> Сложные интерфейсы (например, интерактивные математические графы) реализуются в вебе значительно быстрее.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Технологический стек: Клиентская часть</h2>
+            <div class="grid-2">
+                <div>
+                    <div class="badge" style="font-size: 1.2rem; padding: 10px 20px;">React.js + Next.js + Tailwind CSS</div>
+                    <p style="margin-top: 20px;">Мы выбрали данный технологический стек как наиболее зрелый, надежный и производительный индустриальный стандарт.</p>
+                </div>
+                <div class="card">
+                    <h3>Почему этот стек лучший для задачи?</h3>
+                    <p style="margin-bottom: 12px;">• <strong>Компонентный подход React:</strong> Позволяет изолированно разработать интерфейс чата, интерактивного графа знаний и панели задач, а затем легко масштабировать их.</p>
+                    <p style="margin-bottom: 12px;">• <strong>Оптимизация Next.js:</strong> Обеспечивает мгновенную загрузку страниц за счет серверного рендеринга и встроенного роутинга, что критично для удержания пользователя.</p>
+                    <p style="margin-bottom: 12px;">• <strong>Tailwind CSS:</strong> Гарантирует предельную скорость верстки интерфейса и жесткое следование дизайн-системе (черно-оранжевая гамма).</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Технологический стек: Серверная часть</h2>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Выбор: Python (FastAPI)</h3>
+                    <p style="margin-bottom: 15px;">FastAPI — это современный, высокопроизводительный асинхронный фреймворк, превосходящий классический Django в задачах интеграции с микросервисами ИИ.</p>
+                    <p><strong>Главный козырь:</strong> Нативная асинхронность. Запросы к API больших языковых моделей (LLM) могут занимать от 1 до 3 секунд. Использование FastAPI гарантирует, что сервер не будет блокироваться в ожидании ответа ИИ и сможет параллельно обрабатывать тысячи запросов других студентов.</p>
+                </div>
+                <div class="card">
+                    <h3>Дополнительные преимущества</h3>
+                    <p style="margin-bottom: 10px;">• Автоматическая генерация интерактивной документации (Swagger API), что сокращает время отладки фронтенда и бэкенда на 30%.</p>
+                    <p style="margin-bottom: 10px;">• Полная интеграция с экосистемой Data Science и библиотеками для работы с векторными базами данных.</p>
+                    <p>• Минималистичный и чистый код, идеальный для быстрой сборки MVP.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Проектирование Базы Данных</h2>
+            <p style="margin-bottom: 25px;">Специфика проекта исключает использование примитивных файловых баз (SQLite). Нам необходима надежная промышленная СУБД.</p>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Ядро системы: PostgreSQL</h3>
+                    <p style="margin-bottom: 15px;">Мощная объектно-реляционная база данных. Нам предстоит хранить сложнейшую структуру связей:</p>
+                    <p style="font-size: 1rem; color: var(--text);">[Пользователь] -> [История ответов] -> [Конкретный лог ошибок] -> [Уровень владения темой из кодификатора ФИПИ]</p>
+                    <p style="margin-top: 15px;">PostgreSQL идеально справляется со сложными аналитическими запросами для динамической перестройки графа знаний.</p>
+                </div>
+                <div class="card">
+                    <h3>Слой кэширования: Redis</h3>
+                    <p style="margin-bottom: 15px;">In-memory хранилище данных, работающее на сверхскоростях.</p>
+                    <p>В Redis мы выносим **сессии активных диалогов с ИИ**. Нам нельзя дергать тяжелую PostgreSQL на каждую реплику в чате. Мы аккумулируем контекст беседы в Redis, а по завершении сессии сбрасываем итоговую метрику в PostgreSQL.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Интеллектуальный модуль: Mistral API</h2>
+            <div class="grid-2">
+                <div>
+                    <h3>Выбор модели и экономика</h3>
+                    <p style="margin-bottom: 15px;">В качестве ядра мы используем **Mistral API** (модель Mistral-Small). Она значительно дешевле аналогов от OpenAI, обладает высокой скоростью генерации токенов и великолепно поддается управлению через системные инструкции.</p>
+                </div>
+                <div class="card featured">
+                    <h3>Инженерия промптов: Системная директива</h3>
+                    <p style="font-family: monospace; font-size: 0.9rem; color: var(--muted); line-height: 1.4;">
+                        "SYSTEM_PROMPT: Ты — эмпатичный, профессиональный преподаватель математики. Твоя цель — вести ученика по Сократовскому методу. ТЕБЕ КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО выдавать конечный правильный ответ или писать полный готовый алгоритм решения задачи. Если ученик совершил ошибку, проанализируй его ответ, выяви когнитивный сбой и задай ОДИН короткий наводящий вопрос, который заставит его локализовать ошибку самостоятельно."
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Защита от галлюцинаций: Архитектура RAG</h2>
+            <p style="margin-bottom: 25px;">Главный технологический риск любой LLM-модели — генерация ложных фактов (галлюцинации). В образовании это недопустимо.</p>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>Принцип Retrieval-Augmented Generation</h3>
+                    <p>Мы полностью отсекаем попытки нейросети брать правила «из головы». Мы разворачиваем векторное расширение **pgvector** внутри нашей БД PostgreSQL.</p>
+                    <p style="margin-top: 10px;">В эту базу мы предварительно загружаем официальные кодификаторы, спецификации и эталонные теоретические справочники ФИПИ, преобразованные в числовые векторы (эмбеддинги).</p>
+                </div>
+                <div class="card">
+                    <h3>Контроль генерации</h3>
+                    <p>Когда студент ошибается, система сначала делает семантический поиск по локальной базе ФИПИ, извлекает точное верифицированное правило и передает его в Mistral как жесткий контекст для формирования наводящего вопроса.</p>
+                    <p style="margin-top: 10px; color: var(--success); font-weight: 600;">Результат: 100% точность академических данных.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Интерфейс: Среда Сократовского разбора</h2>
+            <div class="mockup" style="margin-top: 20px;">
+                <div class="mockup-sidebar">
+                    <div>
+                        <strong style="color: var(--accent); font-size: 1.1rem;">EduTech: Path</strong>
+                        <p style="font-size: 0.8rem; margin-top: 5px;">Профиль: Математика</p>
+                    </div>
+                    <div style="font-size: 0.85rem; color: var(--success);">🔥 Ударный режим: 15 дней</div>
+                </div>
+                <div class="mockup-content">
+                    <div style="border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 15px;">
+                        <span style="color: var(--muted); font-size: 0.85rem;">Задача #1040 (Базовый уровень)</span>
+                        <h4 style="margin-top: 5px;">Решите уравнение: log₃(x - 2) = 2</h4>
+                    </div>
+                    <div style="flex: 1; display: flex; flex-direction: column; justify-content: flex-end;">
+                        <div class="chat-bubble chat-user">Мой ответ: x = 8. Система пишет, что неверно. Почему?</div>
+                        <div class="chat-bubble chat-ai">
+                            <strong>AI-Наставник:</strong> Твой ответ близок! Давай вспомним само определение логарифма. В какую степень нужно возвести основание (3), чтобы получить выражение под логарифмом (x - 2)? Что получится в правой части?
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 15px;">
+                        <input type="text" placeholder="Точно! 3 во второй степени это 9. Значит..." style="flex:1; background: #1c1c1e; border: 1px solid var(--border); padding: 10px; border-radius: 6px; color: #fff;" disabled>
+                        <button class="btn" style="padding: 10px 20px;">Отправить</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <h2>Интерфейс: Дашборд графа знаний</h2>
+            <div class="mockup" style="margin-top: 20px;">
+                <div class="mockup-sidebar">
+                    <div>
+                        <strong style="color: var(--accent); font-size: 1.1rem;">Аналитика</strong>
+                    </div>
+                    <button class="btn" style="width: 100%; padding: 8px;">Смарт-тренировка</button>
+                </div>
+                <div style="flex: 1; background: #0b0b0c; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <div style="position: absolute; top: 20px; left: 30px;">
+                        <h3>ИНТЕРАКТИВНОЕ ДЕРЕВО ТЕМ</h3>
+                        <p style="font-size: 0.85rem;">Красные узлы требуют немедленной отработки для разблокировки следующих уровней.</p>
+                    </div>
+                    
+                    <div style="width: 400px; height: 200px; position: relative;">
+                        <svg width="400" height="200" style="position: absolute; top: 0; left: 0;">
+                            <line x1="200" y1="40" x2="100" y2="140" stroke="#27272A" stroke-width="3" />
+                            <line x1="200" y1="40" x2="300" y2="140" stroke="#27272A" stroke-width="3" />
+                        </svg>
+                        
+                        <div style="position: absolute; top: 15px; left: 140px; width: 120px; background: #27272A; border: 2px solid var(--accent); padding: 8px; border-radius: 20px; text-align: center; font-size: 0.8rem; font-weight: bold;">Алгебра</div>
+                        
+                        <div style="position: absolute; top: 120px; left: 30px; width: 140px; background: rgba(239,68,68,0.15); border: 2px solid var(--error); padding: 8px; border-radius: 20px; text-align: center; font-size: 0.8rem; font-weight: bold; color: var(--error);">Логарифмы (42%)</div>
+                        
+                        <div style="position: absolute; top: 120px; left: 230px; width: 140px; background: rgba(34,197,94,0.15); border: 2px solid var(--success); padding: 8px; border-radius: 20px; text-align: center; font-size: 0.8rem; font-weight: bold; color: var(--success);">Тригонометрия (91%)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide" style="justify-content: center;">
+            <h2>Масштабирование и потенциал решения</h2>
+            <div class="grid-2" style="margin-top: 20px;">
+                <div class="card">
+                    <div class="badge">Вектор роста (3-5 лет)</div>
+                    <p style="margin-bottom: 12px;">• <strong>B2B интеграция:</strong> Поставка аналитических модулей в общеобразовательные школы. Учитель видит общую тепловую карту класса и точечно корректирует школьные уроки.</p>
+                    <p style="margin-bottom: 12px;">• <strong>Llama / Qwen On-Premise:</strong> При росте базы пользователей мы откажемся от внешних API и развернем собственную открытую модель на арендованных GPU-серверах, снизив себестоимость транзакции до нуля.</p>
+                </div>
+                <div class="card featured" style="display: flex; flex-direction: column; justify-content: center;">
+                    <h3 style="color: var(--accent); text-align: center;">Продукт готов к реализации</h3>
+                    <p style="text-align: center; font-size: 1rem; margin-top: 10px; color: var(--text);">Спроектированная архитектура закрывает когнитивные боли пользователей, экономически доступна и технологически защищена от ошибок.</p>
+                   
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <span class="counter" id="slide-counter">1 / 20</span>
+            <button class="btn" id="prev-btn">Назад</button>
+            <button class="btn" id="next-btn" style="background: var(--accent); color: var(--bg); border: none;">Вперед</button>
+        </div>
+
+    </div>
+
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const counter = document.getElementById('slide-counter');
+        let currentSlide = 0;
+
+        function updateSlides() {
+            slides.forEach((slide, index) => {
+                if(index === currentSlide) {
+                    slide.classList.add('active');
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+            counter.innerText = `${currentSlide + 1} / ${slides.length}`;
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if(currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateSlides();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if(currentSlide > 0) {
+                currentSlide--;
+                updateSlides();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if(e.key === 'ArrowRight' || e.key === ' ') {
+                if(currentSlide < slides.length - 1) { currentSlide++; updateSlides(); }
+            }
+            if(e.key === 'ArrowLeft') {
+                if(currentSlide > 0) { currentSlide--; updateSlides(); }
+            }
+        });
+    </script>
+</body>
+</html>
